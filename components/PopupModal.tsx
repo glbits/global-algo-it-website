@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Key } from 'lucide-react';
 import Button from './Button';
 
@@ -8,6 +8,42 @@ interface PopupModalProps {
 }
 
 const PopupModal: React.FC<PopupModalProps> = ({ isOpen, onClose }) => {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSuccess(false);
+    }
+  }, [isOpen]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (!name.trim() || !cleanPhone || cleanPhone.length !== 10) return;
+    setLoading(true);
+    try {
+      const response = await fetch('https://script.google.com/macros/s/AKfycbxmoRBHpR_oIYAHZyQvQeO5xXrI2b-2XLpX7Q2AAWY78XBZgp9S0nH2Kn798LsI_N3F/exec', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone: cleanPhone })
+      });
+      if (response.ok) {
+        setSuccess(true);
+        setName('');
+        setPhone('');
+      } else {
+        console.error('Error:', response.status);
+      }
+    } catch (error) {
+      console.error('Error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -30,25 +66,31 @@ const PopupModal: React.FC<PopupModalProps> = ({ isOpen, onClose }) => {
         </button>
 
         <div className="p-8">
-          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); alert("Request received. Key generation in progress..."); onClose(); }}>
-            <div>
-              <label className="block text-xs font-mono text-cyan-700 dark:text-cyan-500 mb-1">USER_ID / NAME</label>
-              <input type="text" placeholder="Enter Full Name" required className="w-full p-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-sm text-slate-900 dark:text-white focus:border-cyan-500 outline-none transition-all font-mono text-sm" />
+          {success ? (
+            <div className="text-center">
+              <p className="text-slate-900 dark:text-white font-mono">We will reach out to you shortly.</p>
             </div>
-            
-            <div>
-              <label className="block text-xs font-mono text-cyan-700 dark:text-cyan-500 mb-1">COMM_CHANNEL (WHATSAPP)</label>
-              <input type="tel" placeholder="+1..." required className="w-full p-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-sm text-slate-900 dark:text-white focus:border-cyan-500 outline-none transition-all font-mono text-sm" />
-            </div>
+          ) : (
+            <form className="space-y-5" onSubmit={handleSubmit}>
+              <div>
+                <label className="block text-xs font-mono text-cyan-700 dark:text-cyan-500 mb-1">USER_ID / NAME</label>
+                <input type="text" placeholder="Enter Full Name" required value={name} onChange={(e) => setName(e.target.value)} className="w-full p-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-sm text-slate-900 dark:text-white focus:border-cyan-500 outline-none transition-all font-mono text-sm" />
+              </div>
+              
+              <div>
+                <label className="block text-xs font-mono text-cyan-700 dark:text-cyan-500 mb-1">COMM_CHANNEL (WHATSAPP)</label>
+                <input type="tel" placeholder="+1..." required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full p-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-sm text-slate-900 dark:text-white focus:border-cyan-500 outline-none transition-all font-mono text-sm" />
+              </div>
 
-            <div className="text-[10px] text-slate-500 text-center font-mono">
-              By initiating this request, you agree to the EULA and Data Processing Agreement.
-            </div>
-            
-            <Button primary className="w-full">
-              GENERATE ACCESS KEY
-            </Button>
-          </form>
+              <div className="text-[10px] text-slate-500 text-center font-mono">
+                By initiating this request, you agree to the EULA and Data Processing Agreement.
+              </div>
+              
+              <Button primary className="w-full" disabled={loading}>
+                {loading ? 'GENERATING...' : 'GENERATE ACCESS KEY'}
+              </Button>
+            </form>
+          )}
         </div>
       </div>
     </div>
